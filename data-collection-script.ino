@@ -15,6 +15,9 @@ ICM_20948_I2C gyroInertialSensor;
 
 void setup()
 {
+
+    pinMode(SWA_IO, INPUT); //use button A as indicator if the door is open pressed down, if not - not
+
     // Start serial
     Serial.begin(115200);
 
@@ -65,18 +68,42 @@ void setup()
     Serial.println("ICM20948 connected!");
 }
 
+/*
+-----------------------------
+Data for recording is in the format:
+
+time_passed , temperature_value , presure_value , door_open , acceleratio_x , acceleratio_y , acceleratio_z , gyroscope_x , gyroscope_y , gyroscope_z
+
+-----------------------------
+*/
+
 void loop()
 {
     // Get measurements from the pressure sensor
     bmp5_sensor_data pressureSensorData = {0, 0};
     int8_t err = pressureSensor.getSensorData(&pressureSensorData);
 
+    Serial.print(millis());
+    Serial.print(",");
+
     // Check whether data was acquired successfully
     if (err == BMP5_OK)
     {
         // Acquisistion succeeded, print pressure
-        Serial.print("Pressure (Pa): ");
-        Serial.println(pressureSensorData.pressure);
+
+        // Serial.print("Pressure (Pa): ");
+        // Serial.println(pressureSensorData.pressure);
+
+        Serial.print(pressureSensorData.temperature);
+        Serial.print(",");
+        Serial.print(pressureSensorData.pressure);
+        Serial.print(",");
+        // print a 1 when the door is open and a 0 when its close for the door_open field
+        if(digitalRead(SWA_IO) == LOW){
+            Serial.print("0,");
+        }else{
+            Serial.print("1,");
+        }
     }
     else
     {
@@ -89,8 +116,12 @@ void loop()
     if (gyroInertialSensor.dataReady())
     {
         gyroInertialSensor.getAGMT(); // The values are only updated when you call 'getAGMT'
-        Serial.println("ICM Sensor: ");
-        printScaledAG(&gyroInertialSensor); // This function takes into account the scale settings from when the measurement was made to calculate the values with units
+
+        // Serial.println("ICM Sensor: ");
+        // printScaledAG(&gyroInertialSensor); // This function takes into account the scale settings from when the measurement was made to calculate the values with units
+
+        printAG(&gyroInertialSensor);
+
         delay(30);
     }
     else
@@ -99,10 +130,8 @@ void loop()
         delay(500);
     }
 
-    uploadDataToRemoteDataBase(&pressureSensorData, &gyroInertialSensor);
-
     // Only perform every second
-    delay(30);
+    delay(200);
 }
 
 /**
@@ -169,10 +198,21 @@ void printScaledAG(ICM_20948_I2C *sensor)
     Serial.println();
 }
 
-
 /**
- * Function to upload recorded sensor data to the remote database
+ *Function to print desired gyro-inertial sensor values to Serial in csv format for recording
  */
-void uploadDataToRemoteDataBase(bmp5_sensor_data *pressureSensorData, ICM_20948_I2C *sensor){
-
+void printAG(ICM_20948_I2C *sensor)
+{
+    printFormattedFloat(sensor->accX(), 5, 2);
+    Serial.print(",");
+    printFormattedFloat(sensor->accY(), 5, 2);
+    Serial.print(",");
+    printFormattedFloat(sensor->accZ(), 5, 2);
+    Serial.print(",");
+    printFormattedFloat(sensor->gyrX(), 5, 2);
+    Serial.print(",");
+    printFormattedFloat(sensor->gyrY(), 5, 2);
+    Serial.print(",");
+    printFormattedFloat(sensor->gyrZ(), 5, 2);
+    Serial.println();
 }
