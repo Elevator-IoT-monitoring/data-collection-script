@@ -72,7 +72,7 @@ void setup()
 -----------------------------
 Data for recording is in the format:
 
-time_passed , temperature_value , presure_value , door_open , acceleratio_x , acceleratio_y , acceleratio_z , gyroscope_x , gyroscope_y , gyroscope_z
+time_passed , temperature_value , presure_value , door_open , acceleratio_x , acceleratio_y , acceleratio_z , gyroscope_x , gyroscope_y , gyroscope_z , magnetic_x , magnetic_y , magnetic_z 
 
 -----------------------------
 */
@@ -214,5 +214,11 @@ void printAG(ICM_20948_I2C *sensor)
     printFormattedFloat(sensor->gyrY(), 5, 2);
     Serial.print(",");
     printFormattedFloat(sensor->gyrZ(), 5, 2);
+    Serial.print(",");
+    printFormattedFloat(sensor->magX(), 5, 2);
+    Serial.print(",");
+    printFormattedFloat(sensor->magY(), 5, 2);
+    Serial.print(",");
+    printFormattedFloat(sensor->magZ(), 5, 2);
     Serial.println();
 }
